@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌤 Weather App</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+
+    .search-box {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      margin: 15px;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    input {
+      padding: 12px;
+      border: none;
+      border-radius: 8px 0 0 8px;
+      flex: 1;
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      background: #ff7eb3;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #ff5277;
+    }
+
+    .btn-voice {
+      border-radius: 0 8px 8px 0;
+      background: #f5a623;
+    }
+
+    .btn-voice:hover {
+      background: #f39c12;
+    }
+
+    .btn-location {
+      margin-top: 10px;
+      background: #43e97b;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 1rem;
+    }
+
+    .btn-location:hover {
+      background: #38c172;
+    }
+
+    .weather-card {
+      margin-top: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 90%;
+    }
+
+    .weather-card img {
+      width: 100px;
+    }
+
+    p {
+      font-size: 1rem;
+      margin: 6px 0;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 1.5rem;
+      }
+      p {
+        font-size: 0.9rem;
+      }
+      input, button {
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🌤 Real-Time Weather</h1>
+
+  <div class="search-box">
+    <input type="text" id="cityInput" placeholder="Enter city name...">
+    <button onclick="getWeatherByCity()">🔍</button>
+    <button class="btn-voice" onclick="startVoiceSearch()">🎤</button>
+  </div>
+
+  <button class="btn-location" onclick="getLocationWeather()">📍 Use My Location</button>
+
+  <div id="weather" class="weather-card" style="display: none;"></div>
+
+  <script>
+    async function fetchWeather(data) {
+      const response = await fetch("/weather", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+
+      const result = await response.json();
+
+      if (result.error) {
+        alert(result.error);
+        return;
+      }
+
+      document.getElementById("weather").style.display = "block";
+      document.getElementById("weather").innerHTML = `
+        <h2>${result.location}</h2>
+        <img src="http://openweathermap.org/img/wn/${result.icon}@2x.png">
+        <p><b>${result.description}</b></p>
+        <p>🌡 Temp: ${result.temperature}°C</p>
+        <p>🤔 Feels Like: ${result.feels_like}°C</p>
+        <p>💧 Humidity: ${result.humidity}%</p>
+        <p>🌬 Wind: ${result.wind_speed} m/s</p>
+        <p>🌅 Sunrise: ${result.sunrise}</p>
+        <p>🌇 Sunset: ${result.sunset}</p>
+        <p style="font-size:14px; margin-top:10px;">⏱ Updated: ${new Date().toLocaleTimeString()}</p>
+      `;
+    }
+
+    function getLocationWeather() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+          fetchWeather({ lat: position.coords.latitude, lon: position.coords.longitude });
+        });
+      } else {
+        alert("Geolocation not supported!");
+      }
+    }
+
+    function getWeatherByCity() {
+      const city = document.getElementById("cityInput").value;
+      if (city) {
+        fetchWeather({ city: city });
+      } else {
+        alert("Please enter a city name.");
+      }
+    }
+
+    function startVoiceSearch() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Your browser doesn't support voice search.");
+        return;
+      }
+
+      const recognition = new webkitSpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.start();
+
+      recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("cityInput").value = transcript;
+        fetchWeather({ city: transcript });
+      };
+
+      recognition.onerror = function() {
+        alert("Voice recognition failed. Try again.");
+      };
+    }
+  </script>
+</body>
+</html>
